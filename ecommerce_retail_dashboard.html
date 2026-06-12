@@ -1,0 +1,263 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); }
+  .dash { padding: 1.25rem 0; }
+  .section-label { font-size: 12px; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; font-weight: 500; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+  .kpi { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 14px 16px; }
+  .kpi-label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 6px; }
+  .kpi-value { font-size: 22px; font-weight: 500; color: var(--color-text-primary); }
+  .kpi-delta { font-size: 12px; margin-top: 4px; }
+  .kpi-delta.up { color: #3B6D11; }
+  .kpi-delta.down { color: #A32D2D; }
+  .chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 1.5rem; }
+  .chart-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; }
+  .chart-title { font-size: 13px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 12px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 10px; font-size: 12px; color: var(--color-text-secondary); }
+  .legend span { display: flex; align-items: center; gap: 4px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+  .table-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; margin-bottom: 1.5rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { color: var(--color-text-secondary); font-weight: 500; text-align: left; padding: 6px 8px; border-bottom: 0.5px solid var(--color-border-tertiary); font-size: 12px; }
+  td { padding: 9px 8px; border-bottom: 0.5px solid var(--color-border-tertiary); color: var(--color-text-primary); }
+  tr:last-child td { border-bottom: none; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .badge-green { background: #EAF3DE; color: #3B6D11; }
+  .badge-red { background: #FCEBEB; color: #A32D2D; }
+  .badge-amber { background: #FAEEDA; color: #854F0B; }
+  .filter-row { display: flex; gap: 8px; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; }
+  select { font-size: 13px; padding: 6px 10px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-primary); cursor: pointer; }
+</style>
+
+<div class="dash">
+  <h2 class="sr-only" style="position:absolute;left:-9999px">E-commerce retail performance dashboard showing sales, revenue, profit and expense metrics</h2>
+
+  <div class="filter-row">
+    <span style="font-size:13px;color:var(--color-text-secondary)">Period:</span>
+    <select id="periodSelect" onchange="updatePeriod()">
+      <option value="monthly">This month</option>
+      <option value="quarterly">This quarter</option>
+      <option value="yearly">This year</option>
+    </select>
+    <select id="catSelect" onchange="updatePeriod()">
+      <option value="all">All categories</option>
+      <option value="electronics">Electronics</option>
+      <option value="apparel">Apparel</option>
+      <option value="home">Home & Living</option>
+    </select>
+  </div>
+
+  <div class="section-label">Key metrics</div>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-label">Total revenue</div><div class="kpi-value" id="kRevenue">₹0</div><div class="kpi-delta up" id="dRevenue">↑ 0%</div></div>
+    <div class="kpi"><div class="kpi-label">Gross profit</div><div class="kpi-value" id="kProfit">₹0</div><div class="kpi-delta up" id="dProfit">↑ 0%</div></div>
+    <div class="kpi"><div class="kpi-label">Total expenses</div><div class="kpi-value" id="kExpenses">₹0</div><div class="kpi-delta down" id="dExpenses">↑ 0%</div></div>
+    <div class="kpi"><div class="kpi-label">Net profit</div><div class="kpi-value" id="kNet">₹0</div><div class="kpi-delta up" id="dNet">↑ 0%</div></div>
+    <div class="kpi"><div class="kpi-label">Orders</div><div class="kpi-value" id="kOrders">0</div><div class="kpi-delta up" id="dOrders">↑ 0%</div></div>
+    <div class="kpi"><div class="kpi-label">Avg order value</div><div class="kpi-value" id="kAov">₹0</div><div class="kpi-delta up" id="dAov">↑ 0%</div></div>
+  </div>
+
+  <div class="chart-row">
+    <div class="chart-card">
+      <div class="chart-title">Revenue vs expenses</div>
+      <div class="legend">
+        <span><span class="legend-dot" style="background:#378ADD"></span>Revenue</span>
+        <span><span class="legend-dot" style="background:#E24B4A"></span>Expenses</span>
+      </div>
+      <div style="position:relative;height:200px"><canvas id="revChart" role="img" aria-label="Bar chart comparing monthly revenue and expenses"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Profit margin trend</div>
+      <div class="legend">
+        <span><span class="legend-dot" style="background:#1D9E75"></span>Net margin %</span>
+      </div>
+      <div style="position:relative;height:200px"><canvas id="marginChart" role="img" aria-label="Line chart of monthly net profit margin percentage"></canvas></div>
+    </div>
+  </div>
+
+  <div class="chart-row">
+    <div class="chart-card">
+      <div class="chart-title">Expense breakdown</div>
+      <div id="expLegend" class="legend"></div>
+      <div style="position:relative;height:200px"><canvas id="expChart" role="img" aria-label="Donut chart showing expense categories"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Revenue by category</div>
+      <div class="legend">
+        <span><span class="legend-dot" style="background:#7F77DD"></span>Electronics</span>
+        <span><span class="legend-dot" style="background:#5DCAA5"></span>Apparel</span>
+        <span><span class="legend-dot" style="background:#EF9F27"></span>Home & Living</span>
+      </div>
+      <div style="position:relative;height:200px"><canvas id="catChart" role="img" aria-label="Stacked bar chart of revenue by product category per month"></canvas></div>
+    </div>
+  </div>
+
+  <div class="section-label">Top products</div>
+  <div class="table-card">
+    <table>
+      <thead>
+        <tr><th>Product</th><th>Category</th><th>Revenue</th><th>Units sold</th><th>Margin</th><th>Trend</th></tr>
+      </thead>
+      <tbody id="productTable"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const DATA = {
+  monthly: {
+    labels: ['Jan','Feb','Mar','Apr','May','Jun'],
+    revenue: [312000,278000,340000,390000,420000,455000],
+    expenses: [198000,185000,210000,240000,255000,268000],
+    cat: {
+      electronics: [140000,120000,155000,175000,190000,210000],
+      apparel:     [98000, 85000, 105000,120000,130000,140000],
+      home:        [74000, 73000, 80000, 95000, 100000,105000]
+    }
+  },
+  quarterly: {
+    labels: ['Q1 FY24','Q2 FY24','Q3 FY24','Q4 FY24'],
+    revenue: [930000,1150000,1380000,1260000],
+    expenses: [593000,702000,820000,751000],
+    cat: {
+      electronics: [415000,510000,605000,565000],
+      apparel:     [288000,355000,430000,390000],
+      home:        [227000,285000,345000,305000]
+    }
+  },
+  yearly: {
+    labels: ['FY20','FY21','FY22','FY23','FY24'],
+    revenue: [2800000,3400000,4100000,4750000,5250000],
+    expenses: [1820000,2100000,2460000,2800000,3050000],
+    cat: {
+      electronics: [1200000,1470000,1780000,2060000,2280000],
+      apparel:     [870000,1050000,1270000,1470000,1620000],
+      home:        [730000,880000,1050000,1220000,1350000]
+    }
+  }
+};
+
+const PREV = { monthly: [260000,220000,285000,325000,360000,395000], quarterly:[810000,990000,1200000,1090000], yearly:[2300000,2800000,3400000,4100000,4750000] };
+
+const PRODUCTS = [
+  {name:'Wireless Earbuds Pro',cat:'Electronics',rev:92000,units:614,margin:38},
+  {name:'Running Sneakers X2',cat:'Apparel',rev:78500,units:1042,margin:45},
+  {name:'Smart LED Desk Lamp',cat:'Home & Living',rev:61200,units:876,margin:41},
+  {name:'4K Webcam HD',cat:'Electronics',rev:54800,units:366,margin:33},
+  {name:'Linen Jogger Set',cat:'Apparel',rev:48900,units:816,margin:52},
+];
+
+const EXP_LABELS = ['Marketing','Logistics','Returns','Ops & Tech','Other'];
+const EXP_COLORS = ['#378ADD','#7F77DD','#E24B4A','#EF9F27','#73726c'];
+const EXP_RATIO = [0.28,0.22,0.14,0.24,0.12];
+
+let revChart, marginChart, expChart, catChart;
+
+function fmt(n){ return '₹'+Intl.NumberFormat('en-IN',{maximumFractionDigits:0}).format(n); }
+function pct(v,p){ return ((v-p)/p*100).toFixed(1); }
+
+function buildTable(){
+  const tb = document.getElementById('productTable');
+  tb.innerHTML = PRODUCTS.map(p=>{
+    const trend = p.margin>42?'<span class="badge badge-green">↑ Growing</span>':p.margin<38?'<span class="badge badge-red">↓ Slow</span>':'<span class="badge badge-amber">→ Stable</span>';
+    return `<tr><td style="font-weight:500">${p.name}</td><td>${p.cat}</td><td>${fmt(p.rev)}</td><td>${p.units.toLocaleString()}</td><td>${p.margin}%</td><td>${trend}</td></tr>`;
+  }).join('');
+}
+
+function updatePeriod(){
+  const period = document.getElementById('periodSelect').value;
+  const d = DATA[period];
+  const prev = PREV[period];
+  const n = d.labels.length;
+  const totRev = d.revenue.reduce((a,b)=>a+b,0);
+  const totPrev = prev.reduce((a,b)=>a+b,0);
+  const totExp = d.expenses.reduce((a,b)=>a+b,0);
+  const totExpPrev = totPrev * 0.635;
+  const grossProfit = d.revenue.map((r,i)=>r - d.expenses[i] * 0.55);
+  const totGross = grossProfit.reduce((a,b)=>a+b,0);
+  const netProfit = d.revenue.map((r,i)=>r - d.expenses[i]);
+  const totNet = netProfit.reduce((a,b)=>a+b,0);
+  const orders = Math.round(totRev / 1850);
+  const aov = Math.round(totRev / orders);
+
+  document.getElementById('kRevenue').textContent = fmt(totRev);
+  document.getElementById('kProfit').textContent = fmt(totGross);
+  document.getElementById('kExpenses').textContent = fmt(totExp);
+  document.getElementById('kNet').textContent = fmt(totNet);
+  document.getElementById('kOrders').textContent = orders.toLocaleString();
+  document.getElementById('kAov').textContent = fmt(aov);
+
+  const revDelta = pct(totRev, totPrev);
+  document.getElementById('dRevenue').textContent = (revDelta>0?'↑ ':'↓ ')+Math.abs(revDelta)+'% vs prior';
+  document.getElementById('dRevenue').className = 'kpi-delta '+(revDelta>0?'up':'down');
+  document.getElementById('dProfit').textContent = '↑ '+(pct(totGross,totPrev*0.32))+'% vs prior';
+  document.getElementById('dExpenses').textContent = '↑ '+(pct(totExp,totExpPrev))+'% vs prior';
+  document.getElementById('dNet').textContent = '↑ '+(pct(totNet,totPrev*0.18))+'% vs prior';
+  document.getElementById('dOrders').textContent = '↑ '+(pct(orders,Math.round(totPrev/1750)))+'% vs prior';
+  document.getElementById('dAov').textContent = '↑ 3.2% vs prior';
+
+  const margins = d.revenue.map((r,i)=>Math.round((r-d.expenses[i])/r*100));
+
+  revChart.data.labels = d.labels;
+  revChart.data.datasets[0].data = d.revenue;
+  revChart.data.datasets[1].data = d.expenses;
+  revChart.update();
+
+  marginChart.data.labels = d.labels;
+  marginChart.data.datasets[0].data = margins;
+  marginChart.update();
+
+  const expTotals = EXP_RATIO.map(r=>Math.round(totExp*r));
+  expChart.data.datasets[0].data = expTotals;
+  expChart.update();
+
+  catChart.data.labels = d.labels;
+  catChart.data.datasets[0].data = d.cat.electronics;
+  catChart.data.datasets[1].data = d.cat.apparel;
+  catChart.data.datasets[2].data = d.cat.home;
+  catChart.update();
+
+  document.getElementById('expLegend').innerHTML = EXP_LABELS.map((l,i)=>`<span><span class="legend-dot" style="background:${EXP_COLORS[i]}"></span>${l}</span>`).join('');
+}
+
+window.addEventListener('load', ()=>{
+  const baseOpts = { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}} };
+
+  revChart = new Chart(document.getElementById('revChart'),{
+    type:'bar',
+    data:{ labels:[], datasets:[
+      {label:'Revenue', data:[], backgroundColor:'#378ADD', borderRadius:3},
+      {label:'Expenses', data:[], backgroundColor:'#E24B4A', borderRadius:3}
+    ]},
+    options:{...baseOpts, scales:{x:{ticks:{font:{size:11},color:'#888'}},y:{ticks:{callback:v=>'₹'+Math.round(v/1000)+'K',font:{size:11},color:'#888'},grid:{color:'rgba(0,0,0,0.04)'}}}}
+  });
+
+  marginChart = new Chart(document.getElementById('marginChart'),{
+    type:'line',
+    data:{ labels:[], datasets:[{label:'Margin %', data:[], borderColor:'#1D9E75', backgroundColor:'rgba(29,158,117,0.08)', tension:0.4, fill:true, pointRadius:4, pointBackgroundColor:'#1D9E75'}]},
+    options:{...baseOpts, scales:{x:{ticks:{font:{size:11},color:'#888'}},y:{ticks:{callback:v=>v+'%',font:{size:11},color:'#888'},grid:{color:'rgba(0,0,0,0.04)'}}}}
+  });
+
+  expChart = new Chart(document.getElementById('expChart'),{
+    type:'doughnut',
+    data:{ labels:EXP_LABELS, datasets:[{data:[], backgroundColor:EXP_COLORS, borderWidth:2, borderColor:'var(--color-background-primary)'}]},
+    options:{...baseOpts, cutout:'65%', plugins:{legend:{display:false}}}
+  });
+
+  catChart = new Chart(document.getElementById('catChart'),{
+    type:'bar',
+    data:{ labels:[], datasets:[
+      {label:'Electronics', data:[], backgroundColor:'#7F77DD', borderRadius:2},
+      {label:'Apparel', data:[], backgroundColor:'#5DCAA5', borderRadius:2},
+      {label:'Home & Living', data:[], backgroundColor:'#EF9F27', borderRadius:2}
+    ]},
+    options:{...baseOpts, scales:{x:{stacked:true,ticks:{font:{size:11},color:'#888'}},y:{stacked:true,ticks:{callback:v=>'₹'+Math.round(v/1000)+'K',font:{size:11},color:'#888'},grid:{color:'rgba(0,0,0,0.04)'}}}}
+  });
+
+  buildTable();
+  updatePeriod();
+});
+</script>
